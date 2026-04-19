@@ -1,0 +1,1281 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Last Bench Escape</title>
+    <style>
+      :root {
+        --bg-1: #fff4d6;
+        --bg-2: #ffd8a8;
+        --ink: #2f2f2f;
+        --accent: #ff7b54;
+        --accent-2: #4dabf7;
+        --good: #2f9e44;
+        --warn: #f08c00;
+        --bad: #e03131;
+        --panel: rgba(255, 255, 255, 0.88);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(
+            circle at 15% 20%,
+            rgba(255, 255, 255, 0.7),
+            transparent 35%
+          ),
+          radial-gradient(
+            circle at 85% 80%,
+            rgba(255, 255, 255, 0.5),
+            transparent 30%
+          ),
+          linear-gradient(140deg, var(--bg-1), var(--bg-2));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+
+      .game-shell {
+        width: min(980px, 100%);
+        background: var(--panel);
+        border: 3px solid rgba(47, 47, 47, 0.12);
+        border-radius: 18px;
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.14);
+        overflow: hidden;
+      }
+
+      .screen {
+        display: none;
+        padding: 20px;
+      }
+
+      .screen.active {
+        display: block;
+      }
+
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+
+      .title {
+        text-align: center;
+        font-size: clamp(1.9rem, 4vw, 2.8rem);
+        letter-spacing: 1px;
+        margin-bottom: 8px;
+      }
+
+      .subtitle {
+        text-align: center;
+        margin-bottom: 20px;
+        color: #5a5a5a;
+      }
+
+      .character-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 12px;
+        margin-bottom: 20px;
+      }
+
+      .character-card {
+        border: 2px solid #ffd3b6;
+        border-radius: 12px;
+        background: #fffaf0;
+        padding: 12px;
+        cursor: pointer;
+        transition:
+          transform 0.2s ease,
+          box-shadow 0.2s ease,
+          border-color 0.2s ease;
+      }
+
+      .character-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+      }
+
+      .character-card.selected {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(255, 123, 84, 0.25);
+      }
+
+      .character-card img {
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        object-fit: contain;
+        border-radius: 8px;
+        background: #f1f3f5;
+        display: block;
+      }
+
+      .character-name {
+        margin-top: 8px;
+        font-size: 1.05rem;
+        font-weight: 700;
+      }
+
+      .ability {
+        margin-top: 4px;
+        font-size: 0.9rem;
+        color: #5c5c5c;
+        min-height: 32px;
+      }
+
+      .controls-note {
+        background: #fff4e6;
+        border: 1px solid #ffd8a8;
+        border-radius: 10px;
+        padding: 10px;
+        margin-bottom: 16px;
+        font-size: 0.92rem;
+      }
+
+      button {
+        border: none;
+        background: var(--accent);
+        color: #fff;
+        font-size: 1rem;
+        padding: 10px 20px;
+        border-radius: 10px;
+        cursor: pointer;
+        font-weight: 700;
+        transition:
+          transform 0.15s ease,
+          filter 0.2s ease;
+      }
+
+      button:hover {
+        transform: translateY(-1px);
+        filter: brightness(0.96);
+      }
+
+      button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      .center {
+        display: flex;
+        justify-content: center;
+      }
+
+      .hud {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 10px;
+        font-weight: 700;
+        font-size: 0.95rem;
+      }
+
+      .status {
+        color: #5f3dc4;
+        min-height: 20px;
+      }
+
+      canvas {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 920 / 380;
+        border-radius: 12px;
+        border: 2px solid #ffd8a8;
+        background: #fff;
+        display: block;
+        touch-action: none;
+      }
+
+      .mobile-controls {
+        display: none;
+        gap: 10px;
+        margin-top: 10px;
+      }
+
+      .touch-btn {
+        flex: 1;
+        min-height: 56px;
+        font-size: 0.95rem;
+        border-radius: 12px;
+        border: 2px solid rgba(47, 47, 47, 0.12);
+        background: #fff4e6;
+        color: #2f2f2f;
+        font-weight: 800;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: manipulation;
+      }
+
+      .touch-btn:active {
+        transform: translateY(1px);
+        filter: brightness(0.95);
+      }
+
+      .game-over-wrap {
+        text-align: center;
+        padding: 16px 4px 8px;
+      }
+
+      .funny-reason {
+        font-size: 1.1rem;
+        margin: 8px 0 12px;
+        color: var(--bad);
+        font-weight: 700;
+      }
+
+      .final-score {
+        font-size: 1.2rem;
+        margin-bottom: 14px;
+      }
+
+      .small {
+        font-size: 0.85rem;
+        color: #6b6b6b;
+        margin-top: 10px;
+        text-align: center;
+      }
+
+      @media (max-width: 760px) {
+        body {
+          padding: 10px;
+          align-items: flex-start;
+        }
+
+        .screen {
+          padding: 14px;
+        }
+
+        .character-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 8px;
+        }
+
+        .character-card {
+          padding: 8px;
+        }
+
+        .character-name {
+          font-size: 0.92rem;
+        }
+
+        .ability {
+          font-size: 0.8rem;
+        }
+
+        .hud {
+          font-size: 0.85rem;
+        }
+
+        .mobile-controls {
+          display: flex;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="game-shell">
+      <section id="startScreen" class="screen active">
+        <h1 class="title">Last Bench Escape</h1>
+        <p class="subtitle">
+          Run, duck, and jump your way out of classroom chaos.
+        </p>
+
+        <div class="controls-note">
+          Desktop: <strong>SPACE</strong> = Jump, <strong>DOWN ARROW</strong> =
+          Duck<br />
+          Mobile: Tap <strong>JUMP</strong> to jump, hold
+          <strong>DUCK</strong> to duck<br />
+          Tip: Use <strong>DUCK</strong> for the overhead
+          <strong>Strict Prof Alert</strong>
+        </div>
+
+        <div id="characterGrid" class="character-grid"></div>
+
+        <div class="center">
+          <button id="startBtn" disabled>Start Escape</button>
+        </div>
+        <p class="small">
+          Tip: Survive longer to increase score. Speed rises every 10 seconds.
+        </p>
+      </section>
+
+      <section id="gameScreen" class="screen">
+        <div class="hud">
+          <div id="scoreText">Score: 0</div>
+          <div id="speedText">Speed: 1.0x</div>
+          <div id="characterText">Character: -</div>
+        </div>
+        <div id="statusText" class="status"></div>
+        <canvas
+          id="gameCanvas"
+          width="920"
+          height="380"
+          aria-label="Last Bench Escape game canvas"
+        ></canvas>
+        <div class="mobile-controls" aria-label="Mobile touch controls">
+          <button id="jumpBtn" class="touch-btn" type="button">JUMP</button>
+          <button id="duckBtn" class="touch-btn" type="button">DUCK</button>
+        </div>
+        <p class="small">
+          Mobile: Tap JUMP, hold DUCK. Desktop: SPACE and DOWN ARROW.
+        </p>
+      </section>
+
+      <section id="gameOverScreen" class="screen">
+        <div class="game-over-wrap">
+          <h2>Game Over</h2>
+          <p id="funnyReason" class="funny-reason"></p>
+          <p id="finalScore" class="final-score">Final Score: 0</p>
+          <button id="restartBtn">Restart</button>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      // ============================
+      // Replace image paths here if needed
+      // ============================
+      const CHARACTERS = [
+        {
+          id: "rahul",
+          name: "Rahul the Notes King",
+          trait: "Always has notes before class",
+          ability: "Higher jump",
+          abilityType: "highJump",
+          jumpMultiplier: 1.25,
+          hitboxScale: 1,
+          powerDurationMultiplier: 1,
+          powerupLabel: "Proxy by Rahul 😂",
+          imageSrc: "friends_images/rahul.jpeg",
+        },
+        {
+          id: "yash",
+          name: "Yash the Slim Escape Artist",
+          trait: "Can slip past trouble somehow",
+          ability: "Smaller hitbox",
+          abilityType: "smallHitbox",
+          jumpMultiplier: 1,
+          hitboxScale: 0.8,
+          powerDurationMultiplier: 1,
+          powerupLabel: "Yash Survival Mode 😎",
+          imageSrc: "friends_images/yash.jpeg",
+        },
+        {
+          id: "hasnain",
+          name: "Hasnain the Problem Sprinter",
+          trait: "Runs from problems at record speed",
+          ability: "Longer power-up duration",
+          abilityType: "longPowerups",
+          jumpMultiplier: 1,
+          hitboxScale: 1,
+          powerDurationMultiplier: 1.5,
+          powerupLabel: "Hasnain Boost Pack 🚀",
+          imageSrc: "friends_images/hasnain.jpeg",
+        },
+      ];
+
+      const GAME = {
+        gravity: 0.9,
+        groundY: 320,
+        baseSpeed: 4.2,
+        speedStepScore: 30,
+        speedStepAmount: 0.22,
+        maxSpeed: 11.5,
+        spawnIntervalMs: 1200,
+        minSpawnIntervalMs: 650,
+        powerupSpawnChance: 0.2,
+        canvasWidth: 920,
+        canvasHeight: 380,
+      };
+
+      const OBSTACLE_TYPES = {
+        teacher: {
+          width: 64,
+          height: 72,
+          must: "duck",
+          label: "Strict Prof Alert",
+          yMode: "overhead",
+          overheadOffset: 130,
+        },
+        assignment: {
+          width: 58,
+          height: 46,
+          must: "jump",
+          label: "AI Lab Submission 💀",
+        },
+        attendance: {
+          width: 48,
+          height: 62,
+          must: "either",
+          label: "75% Warning",
+        },
+      };
+
+      const POWERUP_TYPES = {
+        proxy: {
+          width: 44,
+          height: 44,
+          label: "Proxy Attendance",
+          effect: "invincible",
+          durationMs: 3000,
+        },
+        notes: {
+          width: 44,
+          height: 44,
+          label: "Aman's PDF Drive 📂",
+          effect: "slow",
+          durationMs: 5000,
+        },
+      };
+
+      class Player {
+        constructor(character) {
+          this.character = character;
+          this.x = 120;
+          this.width = 72;
+          this.height = 92;
+          this.baseHeight = this.height;
+          this.y = GAME.groundY - this.height;
+          this.vy = 0;
+          this.isJumping = false;
+          this.isDucking = false;
+
+          this.jumpStrength = -16 * (character.jumpMultiplier || 1);
+          this.hitboxScale = character.hitboxScale || 1;
+        }
+
+        jump() {
+          if (!this.isJumping) {
+            this.vy = this.jumpStrength;
+            this.isJumping = true;
+            playJumpSound();
+          }
+        }
+
+        setDuck(ducking) {
+          this.isDucking = ducking && !this.isJumping;
+        }
+
+        update() {
+          if (this.isDucking) {
+            this.height = 56;
+          } else {
+            this.height = this.baseHeight;
+          }
+
+          this.vy += GAME.gravity;
+          this.y += this.vy;
+
+          const floorY = GAME.groundY - this.height;
+          if (this.y >= floorY) {
+            this.y = floorY;
+            this.vy = 0;
+            this.isJumping = false;
+          }
+        }
+
+        draw(ctx, image) {
+          if (image && image.complete) {
+            ctx.drawImage(image, this.x, this.y, this.width, this.height);
+          } else {
+            ctx.fillStyle = "#4dabf7";
+            ctx.fillRect(this.x, this.y, this.width, this.height);
+          }
+
+          if (this.isDucking) {
+            ctx.fillStyle = "rgba(0,0,0,0.12)";
+            ctx.fillRect(this.x, this.y + this.height - 10, this.width, 10);
+          }
+        }
+
+        getHitbox() {
+          const scaledW = this.width * this.hitboxScale;
+          const scaledH = this.height * this.hitboxScale;
+          const offsetX = (this.width - scaledW) / 2;
+          const offsetY = (this.height - scaledH) / 2;
+          return {
+            x: this.x + offsetX,
+            y: this.y + offsetY,
+            w: scaledW,
+            h: scaledH,
+          };
+        }
+      }
+
+      class Obstacle {
+        constructor(typeKey, speed, image, isPowerup = false) {
+          this.typeKey = typeKey;
+          this.isPowerup = isPowerup;
+          this.image = image;
+
+          const data = isPowerup
+            ? POWERUP_TYPES[typeKey]
+            : OBSTACLE_TYPES[typeKey];
+          this.width = data.width;
+          this.height = data.height;
+          this.label = data.label;
+          this.effect = data.effect || null;
+
+          this.x = GAME.canvasWidth + 30;
+          if (!this.isPowerup && data.yMode === "overhead") {
+            this.y = GAME.groundY - (data.overheadOffset || this.height);
+          } else {
+            this.y = GAME.groundY - this.height;
+          }
+          this.speed = speed;
+        }
+
+        update(globalSpeedMultiplier) {
+          this.x -= this.speed * globalSpeedMultiplier;
+        }
+
+        draw(ctx) {
+          if (this.image && this.image.complete) {
+            ctx.drawImage(this.image, this.x, this.y, this.width, this.height);
+          } else {
+            ctx.fillStyle = this.isPowerup ? "#2f9e44" : "#f08c00";
+            ctx.fillRect(this.x, this.y, this.width, this.height);
+          }
+
+          ctx.fillStyle = "#2f2f2f";
+          ctx.font = "12px Trebuchet MS";
+          ctx.fillText(this.label, this.x - 2, this.y - 6);
+        }
+
+        isOutOfScreen() {
+          return this.x + this.width < -20;
+        }
+
+        getHitbox() {
+          if (!this.isPowerup && this.typeKey === "teacher") {
+            return {
+              x: this.x + 6,
+              y: this.y + 6,
+              w: this.width - 12,
+              h: this.height - 10,
+            };
+          }
+
+          if (!this.isPowerup && this.typeKey === "assignment") {
+            return {
+              x: this.x + 8,
+              y: this.y + 12,
+              w: this.width - 16,
+              h: this.height - 14,
+            };
+          }
+
+          if (!this.isPowerup && this.typeKey === "attendance") {
+            return {
+              x: this.x + 8,
+              y: this.y + 10,
+              w: this.width - 16,
+              h: this.height - 16,
+            };
+          }
+
+          return { x: this.x, y: this.y, w: this.width, h: this.height };
+        }
+      }
+
+      class GameController {
+        constructor(canvas, ctx) {
+          this.canvas = canvas;
+          this.ctx = ctx;
+
+          this.selectedCharacter = null;
+          this.player = null;
+
+          this.characterImage = null;
+          this.obstacleImages = this.createObstacleImages();
+
+          this.obstacles = [];
+          this.lastObstacleSpawn = 0;
+
+          this.score = 0;
+          this.startTime = 0;
+          this.lastFrameTime = 0;
+
+          this.running = false;
+          this.gameSpeed = GAME.baseSpeed;
+
+          this.invincibleUntil = 0;
+          this.slowUntil = 0;
+          this.deathMessage = "";
+
+          this.bgOffset = 0;
+        }
+
+        createObstacleImages() {
+          const map = {};
+
+          map.teacher = makePlaceholderImage("Teacher", "#ff8787", 100, 180);
+          map.assignment = makePlaceholderImage("HW", "#ffd43b", 130, 90);
+          map.attendance = makePlaceholderImage("Attend", "#74c0fc", 104, 132);
+          map.proxy = makePlaceholderImage("Proxy", "#69db7c", 88, 88);
+          map.notes = makePlaceholderImage("PDF", "#4dabf7", 88, 88);
+
+          return map;
+        }
+
+        start(character) {
+          this.selectedCharacter = character;
+          this.player = new Player(character);
+          this.characterImage = new Image();
+          this.characterImage.src = character.imageSrc;
+
+          this.obstacles = [];
+          this.lastObstacleSpawn = 0;
+
+          this.score = 0;
+          this.startTime = performance.now();
+          this.lastFrameTime = this.startTime;
+
+          this.running = true;
+          this.gameSpeed = GAME.baseSpeed;
+
+          this.invincibleUntil = 0;
+          this.slowUntil = 0;
+          this.deathMessage = "";
+
+          this.bgOffset = 0;
+
+          requestAnimationFrame((ts) => this.loop(ts));
+        }
+
+        endGame(message) {
+          this.running = false;
+          this.deathMessage = message;
+          playCollisionSound();
+          showGameOver(this.score, this.deathMessage);
+        }
+
+        spawnObstacle(now) {
+          const effectiveInterval = Math.max(
+            GAME.minSpawnIntervalMs,
+            GAME.spawnIntervalMs - (this.gameSpeed - GAME.baseSpeed) * 40,
+          );
+
+          if (now - this.lastObstacleSpawn < effectiveInterval) {
+            return;
+          }
+
+          this.lastObstacleSpawn = now;
+
+          if (Math.random() < GAME.powerupSpawnChance) {
+            const pKey = Math.random() < 0.5 ? "proxy" : "notes";
+            this.obstacles.push(
+              new Obstacle(
+                pKey,
+                this.gameSpeed,
+                this.obstacleImages[pKey],
+                true,
+              ),
+            );
+            return;
+          }
+
+          const roll = Math.random();
+          let typeKey = "attendance";
+          if (roll < 0.34) typeKey = "teacher";
+          else if (roll < 0.67) typeKey = "assignment";
+
+          this.obstacles.push(
+            new Obstacle(
+              typeKey,
+              this.gameSpeed,
+              this.obstacleImages[typeKey],
+              false,
+            ),
+          );
+        }
+
+        applyPowerup(effect, now) {
+          const durationMult =
+            this.selectedCharacter.powerDurationMultiplier || 1;
+          if (effect === "invincible") {
+            this.invincibleUntil = Math.max(
+              this.invincibleUntil,
+              now + POWERUP_TYPES.proxy.durationMs * durationMult,
+            );
+          }
+          if (effect === "slow") {
+            this.slowUntil = Math.max(
+              this.slowUntil,
+              now + POWERUP_TYPES.notes.durationMs * durationMult,
+            );
+          }
+        }
+
+        isColliding(a, b) {
+          return (
+            a.x < b.x + b.w &&
+            a.x + a.w > b.x &&
+            a.y < b.y + b.h &&
+            a.y + a.h > b.y
+          );
+        }
+
+        // Makes jump/duck outcomes more forgiving and easier to read for players.
+        hasClearedObstacleByAction(obstacle) {
+          const playerHitbox = this.player.getHitbox();
+
+          if (obstacle.typeKey === "teacher") {
+            return this.player.isDucking;
+          }
+
+          if (obstacle.typeKey === "assignment") {
+            // If player has visibly left the ground, count it as a valid jump over low obstacles.
+            const visiblyAirborne = this.player.isJumping && this.player.y < GAME.groundY - this.player.baseHeight - 6;
+            if (visiblyAirborne) {
+              return true;
+            }
+
+            const playerBottom = playerHitbox.y + playerHitbox.h;
+            const jumpClearHeight = obstacle.y + obstacle.height * 0.7;
+            return playerBottom <= jumpClearHeight;
+          }
+
+          if (obstacle.typeKey === "attendance") {
+            const visiblyAirborne =
+              this.player.isJumping &&
+              this.player.y < GAME.groundY - this.player.baseHeight - 10;
+            if (visiblyAirborne) {
+              return true;
+            }
+
+            const playerBottom = playerHitbox.y + playerHitbox.h;
+            const jumpClearHeight = obstacle.y + obstacle.height * 0.55;
+            return playerBottom <= jumpClearHeight;
+          }
+
+          return false;
+        }
+
+        update(now, delta) {
+          this.player.update();
+
+          this.score = Math.floor((now - this.startTime) / 100);
+          const speedSteps = Math.floor(this.score / GAME.speedStepScore);
+          this.gameSpeed = Math.min(
+            GAME.maxSpeed,
+            GAME.baseSpeed + speedSteps * GAME.speedStepAmount,
+          );
+
+          this.spawnObstacle(now);
+
+          const slowFactor = now < this.slowUntil ? 0.55 : 1;
+          const speedMultiplier =
+            (this.gameSpeed / GAME.baseSpeed) * slowFactor;
+
+          this.bgOffset += this.gameSpeed * speedMultiplier * (delta / 16.7);
+
+          const playerHitbox = this.player.getHitbox();
+
+          for (let i = this.obstacles.length - 1; i >= 0; i--) {
+            const obstacle = this.obstacles[i];
+            obstacle.update(speedMultiplier);
+
+            const hit = this.isColliding(playerHitbox, obstacle.getHitbox());
+            if (hit) {
+              if (obstacle.isPowerup) {
+                this.applyPowerup(obstacle.effect, now);
+                this.obstacles.splice(i, 1);
+                continue;
+              }
+
+              if (now < this.invincibleUntil) {
+                this.obstacles.splice(i, 1);
+                continue;
+              }
+
+              if (this.hasClearedObstacleByAction(obstacle)) {
+                this.obstacles.splice(i, 1);
+                continue;
+              }
+
+              if (obstacle.typeKey === "teacher") {
+                this.endGame("Caught bunking 😭");
+                return;
+              }
+              if (obstacle.typeKey === "attendance") {
+                this.endGame("Internal marks gone 💀");
+                return;
+              }
+              this.endGame("Flattened by Assignment Avalanche");
+              return;
+            }
+
+            if (obstacle.isOutOfScreen()) {
+              this.obstacles.splice(i, 1);
+            }
+          }
+        }
+
+        drawBackground() {
+          const ctx = this.ctx;
+          const w = this.canvas.width;
+          const h = this.canvas.height;
+
+          const gradient = ctx.createLinearGradient(0, 0, 0, h);
+          gradient.addColorStop(0, "#fff9db");
+          gradient.addColorStop(1, "#ffe8cc");
+          ctx.fillStyle = gradient;
+          ctx.fillRect(0, 0, w, h);
+
+          // Repeating classroom window pattern for endless scrolling look.
+          const blockWidth = 140;
+          const offset = this.bgOffset % blockWidth;
+
+          for (let x = -offset; x < w + blockWidth; x += blockWidth) {
+            ctx.fillStyle = "#d0ebff";
+            ctx.fillRect(x + 12, 32, 92, 64);
+            ctx.strokeStyle = "#74c0fc";
+            ctx.lineWidth = 3;
+            ctx.strokeRect(x + 12, 32, 92, 64);
+
+            ctx.fillStyle = "#ffd8a8";
+            ctx.fillRect(x + 24, 130, 82, 16);
+          }
+
+          ctx.fillStyle = "#e67700";
+          ctx.fillRect(0, GAME.groundY, w, h - GAME.groundY);
+
+          for (let x = -offset; x < w + 24; x += 42) {
+            ctx.fillStyle = "rgba(255,255,255,0.45)";
+            ctx.fillRect(x, GAME.groundY + 18, 22, 5);
+          }
+        }
+
+        draw(now) {
+          this.drawBackground();
+
+          this.player.draw(this.ctx, this.characterImage);
+          this.obstacles.forEach((obs) => obs.draw(this.ctx));
+
+          const statusText = [];
+          if (now < this.invincibleUntil) {
+            statusText.push(
+              `${this.selectedCharacter.powerupLabel}: ${((this.invincibleUntil - now) / 1000).toFixed(1)}s`,
+            );
+          }
+          if (now < this.slowUntil) {
+            statusText.push(
+              `Notes PDF Slow-Mo: ${((this.slowUntil - now) / 1000).toFixed(1)}s`,
+            );
+          }
+          setStatus(statusText.join(" | "));
+
+          updateHUD(
+            this.score,
+            (this.gameSpeed / GAME.baseSpeed).toFixed(2),
+            this.selectedCharacter.name,
+          );
+        }
+
+        loop(timestamp) {
+          if (!this.running) return;
+
+          const delta = timestamp - this.lastFrameTime;
+          this.lastFrameTime = timestamp;
+
+          this.update(timestamp, delta);
+          this.draw(timestamp);
+
+          if (this.running) {
+            requestAnimationFrame((ts) => this.loop(ts));
+          }
+        }
+      }
+
+      // ---------- UI + bootstrapping ----------
+      const startScreen = document.getElementById("startScreen");
+      const gameScreen = document.getElementById("gameScreen");
+      const gameOverScreen = document.getElementById("gameOverScreen");
+
+      const characterGrid = document.getElementById("characterGrid");
+      const startBtn = document.getElementById("startBtn");
+      const restartBtn = document.getElementById("restartBtn");
+
+      const scoreText = document.getElementById("scoreText");
+      const speedText = document.getElementById("speedText");
+      const characterText = document.getElementById("characterText");
+      const statusText = document.getElementById("statusText");
+      const jumpBtn = document.getElementById("jumpBtn");
+      const duckBtn = document.getElementById("duckBtn");
+
+      const finalScoreText = document.getElementById("finalScore");
+      const funnyReason = document.getElementById("funnyReason");
+
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+
+      const controller = new GameController(canvas, ctx);
+
+      let selectedCharacterId = null;
+
+      function showScreen(name) {
+        startScreen.classList.remove("active");
+        gameScreen.classList.remove("active");
+        gameOverScreen.classList.remove("active");
+
+        if (name === "start") startScreen.classList.add("active");
+        if (name === "game") gameScreen.classList.add("active");
+        if (name === "over") gameOverScreen.classList.add("active");
+      }
+
+      function buildCharacterCards() {
+        characterGrid.innerHTML = "";
+        CHARACTERS.forEach((char) => {
+          const card = document.createElement("article");
+          card.className = "character-card";
+          card.dataset.charId = char.id;
+
+          const img = document.createElement("img");
+          img.src = char.imageSrc;
+          img.alt = char.name;
+          img.onerror = () => {
+            img.src = makePlaceholderImage("Friend", "#adb5bd", 240, 160).src;
+          };
+
+          const name = document.createElement("div");
+          name.className = "character-name";
+          name.textContent = char.name;
+
+          const ability = document.createElement("div");
+          ability.className = "ability";
+          ability.textContent = `Trait: ${char.trait} | Ability: ${char.ability}`;
+
+          card.append(img, name, ability);
+
+          card.addEventListener("click", () => {
+            selectedCharacterId = char.id;
+            document.querySelectorAll(".character-card").forEach((el) => {
+              el.classList.toggle(
+                "selected",
+                el.dataset.charId === selectedCharacterId,
+              );
+            });
+            startBtn.disabled = false;
+          });
+
+          characterGrid.append(card);
+        });
+      }
+
+      function updateHUD(score, speedMult, charName) {
+        scoreText.textContent = `Score: ${score}`;
+        speedText.textContent = `Speed: ${speedMult}x`;
+        characterText.textContent = `Character: ${charName}`;
+      }
+
+      function setStatus(message) {
+        statusText.textContent = message;
+      }
+
+      function showGameOver(score, reason) {
+        finalScoreText.textContent = `Final Score: ${score}`;
+        funnyReason.textContent = reason;
+        showScreen("over");
+      }
+
+      startBtn.addEventListener("click", () => {
+        if (!selectedCharacterId) return;
+        const selected = CHARACTERS.find((c) => c.id === selectedCharacterId);
+        if (!selected) return;
+
+        setStatus("");
+        showScreen("game");
+        controller.start(selected);
+      });
+
+      restartBtn.addEventListener("click", () => {
+        showScreen("start");
+        setStatus("");
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (!controller.running) return;
+
+        if (e.code === "Space") {
+          e.preventDefault();
+          controller.player.jump();
+        }
+
+        if (e.code === "ArrowDown") {
+          e.preventDefault();
+          controller.player.setDuck(true);
+        }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        if (!controller.running) return;
+        if (e.code === "ArrowDown") {
+          controller.player.setDuck(false);
+        }
+      });
+
+      function bindMobileControls() {
+        const jump = (e) => {
+          e.preventDefault();
+          if (!controller.running) return;
+          controller.player.jump();
+        };
+
+        const duckDown = (e) => {
+          e.preventDefault();
+          if (!controller.running) return;
+          controller.player.setDuck(true);
+        };
+
+        const duckUp = (e) => {
+          e.preventDefault();
+          if (!controller.running) return;
+          controller.player.setDuck(false);
+        };
+
+        jumpBtn.addEventListener("pointerdown", jump);
+        jumpBtn.addEventListener("touchstart", jump, { passive: false });
+        jumpBtn.addEventListener("click", jump);
+
+        duckBtn.addEventListener("pointerdown", duckDown);
+        duckBtn.addEventListener("pointerup", duckUp);
+        duckBtn.addEventListener("pointercancel", duckUp);
+        duckBtn.addEventListener("pointerleave", duckUp);
+        duckBtn.addEventListener("touchstart", duckDown, { passive: false });
+        duckBtn.addEventListener("touchend", duckUp, { passive: false });
+        duckBtn.addEventListener("click", duckUp);
+      }
+
+      // ---------- Console testing: autoplay bot ----------
+      const selfTestState = {
+        running: false,
+        rafId: 0,
+        startedAt: 0,
+        durationMs: 0,
+        characterId: null,
+        lastLogAt: 0,
+        logEveryMs: 3000,
+      };
+
+      function selectCharacterById(charId) {
+        const target = CHARACTERS.find((c) => c.id === charId) || CHARACTERS[0];
+        selectedCharacterId = target.id;
+        document.querySelectorAll(".character-card").forEach((el) => {
+          el.classList.toggle(
+            "selected",
+            el.dataset.charId === selectedCharacterId,
+          );
+        });
+        startBtn.disabled = false;
+        return target;
+      }
+
+      function getClosestObstacleAhead() {
+        if (!controller.player) return null;
+        const px = controller.player.x;
+
+        let closest = null;
+        for (const obs of controller.obstacles) {
+          const isAhead = obs.x + obs.width > px - 6;
+          if (!isAhead) continue;
+          if (!closest || obs.x < closest.x) closest = obs;
+        }
+        return closest;
+      }
+
+      function stopSelfTest(reason = "stopped") {
+        if (!selfTestState.running) {
+          return { ok: true, message: "Self test is not running." };
+        }
+
+        selfTestState.running = false;
+        if (selfTestState.rafId) cancelAnimationFrame(selfTestState.rafId);
+        selfTestState.rafId = 0;
+
+        if (controller.player) {
+          controller.player.setDuck(false);
+        }
+
+        const summary = {
+          ok: true,
+          reason,
+          score: controller.score,
+          characterId: selfTestState.characterId,
+        };
+        console.log("[SelfTest]", summary);
+        return summary;
+      }
+
+      function selfTestTick(now) {
+        if (!selfTestState.running) return;
+
+        if (!controller.running) {
+          stopSelfTest("game-over");
+          return;
+        }
+
+        const elapsed = now - selfTestState.startedAt;
+        if (elapsed >= selfTestState.durationMs) {
+          stopSelfTest("timeout");
+          return;
+        }
+
+        const player = controller.player;
+        const next = getClosestObstacleAhead();
+
+        if (next) {
+          const distance = next.x - (player.x + player.width);
+
+          if (!next.isPowerup) {
+            if (next.typeKey === "teacher") {
+              const shouldDuck = distance < 150 && distance > -14;
+              player.setDuck(shouldDuck);
+            } else {
+              player.setDuck(false);
+              const shouldJump =
+                distance < 155 && distance > 16 && !player.isJumping;
+              if (shouldJump) player.jump();
+            }
+          } else {
+            player.setDuck(false);
+          }
+        } else {
+          player.setDuck(false);
+        }
+
+        if (now - selfTestState.lastLogAt >= selfTestState.logEveryMs) {
+          selfTestState.lastLogAt = now;
+          console.log(
+            `[SelfTest] score=${controller.score}, speed=${(controller.gameSpeed / GAME.baseSpeed).toFixed(2)}x`,
+          );
+        }
+
+        selfTestState.rafId = requestAnimationFrame(selfTestTick);
+      }
+
+      function playSelfTest(options = {}) {
+        const characterId = options.characterId || CHARACTERS[0].id;
+        const durationMs = Math.max(2000, options.durationMs || 60000);
+        const logEveryMs = Math.max(800, options.logEveryMs || 3000);
+
+        if (selfTestState.running) {
+          stopSelfTest("restarted");
+        }
+
+        const selected = selectCharacterById(characterId);
+
+        if (!controller.running) {
+          setStatus("");
+          showScreen("game");
+          controller.start(selected);
+        }
+
+        selfTestState.running = true;
+        selfTestState.startedAt = performance.now();
+        selfTestState.durationMs = durationMs;
+        selfTestState.characterId = selected.id;
+        selfTestState.lastLogAt = 0;
+        selfTestState.logEveryMs = logEveryMs;
+        selfTestState.rafId = requestAnimationFrame(selfTestTick);
+
+        const message =
+          `[SelfTest] Running with ${selected.name} for ${Math.round(durationMs / 1000)}s. ` +
+          `Use stopSelfTest() to stop.`;
+        console.log(message);
+
+        return {
+          ok: true,
+          message,
+          usage: "playSelfTest({ characterId: 'rahul', durationMs: 45000 })",
+        };
+      }
+
+      window.playSelfTest = playSelfTest;
+      window.stopSelfTest = stopSelfTest;
+      window.selfTestStatus = () => ({
+        running: selfTestState.running,
+        score: controller.score,
+        characterId: selfTestState.characterId,
+        elapsedMs: selfTestState.running
+          ? Math.floor(performance.now() - selfTestState.startedAt)
+          : 0,
+      });
+
+      // ---------- Utility: simple generated placeholder assets ----------
+      function makePlaceholderImage(label, color, width, height) {
+        const c = document.createElement("canvas");
+        c.width = width;
+        c.height = height;
+        const x = c.getContext("2d");
+
+        x.fillStyle = color;
+        x.fillRect(0, 0, width, height);
+
+        x.fillStyle = "rgba(255,255,255,0.25)";
+        x.fillRect(8, 8, width - 16, height - 16);
+
+        x.fillStyle = "#1f1f1f";
+        x.font = `bold ${Math.max(14, Math.floor(height * 0.2))}px Trebuchet MS`;
+        x.textAlign = "center";
+        x.textBaseline = "middle";
+        x.fillText(label, width / 2, height / 2);
+
+        const img = new Image();
+        img.src = c.toDataURL("image/png");
+        return img;
+      }
+
+      // ---------- Utility: tiny sound effects via Web Audio API ----------
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+      function beep(frequency, durationSec, type = "square", volume = 0.04) {
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+
+        const oscillator = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+
+        oscillator.type = type;
+        oscillator.frequency.setValueAtTime(frequency, audioCtx.currentTime);
+
+        gainNode.gain.setValueAtTime(volume, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(
+          0.001,
+          audioCtx.currentTime + durationSec,
+        );
+
+        oscillator.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+
+        oscillator.start();
+        oscillator.stop(audioCtx.currentTime + durationSec);
+      }
+
+      function playJumpSound() {
+        beep(520, 0.08, "triangle", 0.05);
+      }
+
+      function playCollisionSound() {
+        beep(160, 0.2, "sawtooth", 0.06);
+        setTimeout(() => beep(110, 0.14, "sawtooth", 0.05), 40);
+      }
+
+      // Build start screen after script loads.
+      buildCharacterCards();
+      bindMobileControls();
+    </script>
+  </body>
+</html>
